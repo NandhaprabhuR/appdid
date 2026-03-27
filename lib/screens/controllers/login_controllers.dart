@@ -1,12 +1,29 @@
-import 'package:appdidtask/screens/model/login_model.dart';
+import 'package:get/get.dart';
 import 'package:appdidtask/services/local_storage.dart';
 
-class LoginController {
+class LoginController extends GetxController {
+  var isLoading = false.obs;
+  var errorMessage = ''.obs;
+
   Future<bool> loginUser(String username, String password) async {
     try {
-      return await LocalStorage.login(username, password);
+      isLoading.value = true;
+      errorMessage.value = '';
+      
+      final result = await LocalStorage.login(username, password);
+      
+      if (result) {
+        Get.offNamed('/home');
+        return true;
+      } else {
+        errorMessage.value = 'Invalid username or password';
+        return false;
+      }
     } catch (e) {
+      errorMessage.value = 'Error: ${e.toString()}';
       return false;
+    } finally {
+      isLoading.value = false;
     }
   }
 
