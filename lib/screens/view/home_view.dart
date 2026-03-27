@@ -4,59 +4,84 @@ import 'package:appdidtask/routes/app_routes.dart';
 import 'package:appdidtask/screens/controllers/home_controllers.dart';
 import 'package:appdidtask/services/local_storage.dart';
 
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.put(HomeController());
-    final currentIndex = 0.obs;
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  late HomeController controller;
+  late TextEditingController searchController;
+  late RxInt currentIndex;
+  late RxBool isSearching;
+  late Rx<String> searchQuery;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.find<HomeController>();
+    searchController = TextEditingController();
+    currentIndex = 0.obs;
+    isSearching = false.obs;
+    searchQuery = ''.obs;
 
     // Fetch categories when the view is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.fetchCategories();
+      if (mounted) {
+        controller.fetchCategories();
+      }
     });
+  }
 
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Obx(() {
       Widget body;
 
       switch (currentIndex.value) {
         case 0:
-          body = _buildCategoriesView(controller);
+          body = _buildHomeView();
           break;
         case 1:
-          body = _buildSearchView(controller);
-          break;
-        case 2:
           body = _buildSettingsView();
           break;
         default:
-          body = _buildCategoriesView(controller);
+          body = _buildHomeView();
       }
 
       return Scaffold(
         appBar: AppBar(
           title: Text(
-            currentIndex.value == 2 ? 'Settings' : 'Meal App',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            currentIndex.value == 1 ? 'Settings' : 'Meal App',
+            style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22),
           ),
           centerTitle: true,
           elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: const Color(0xFFF5F7F0),
+          automaticallyImplyLeading: false,
         ),
         body: body,
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: currentIndex.value,
           onTap: (index) {
+            isSearching.value = false;
+            searchController.clear();
+            controller.meals.clear();
             currentIndex.value = index;
           },
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.home),
               label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.search),
-              label: 'Search',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.settings),
@@ -68,311 +93,402 @@ class HomeView extends StatelessWidget {
     });
   }
 
-  Widget _buildCategoriesView(HomeController controller) {
-    return Obx(() {
-      if (controller.isLoading.value) {
-        return const Center(
-          child: CircularProgressIndicator(color: Color(0xFFE63946)),
-        );
-      }
+  Widget _buildHomeView() {
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Obx(() {
+        if (isSearching.value) {
+          return _buildSearchResults();
+        } else {
+          return _buildCategoriesWithSearch();
+        }
+      }),
+    );
+  }
 
-      if (controller.errorMessage.isNotEmpty) {
-        return Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildCategoriesWithSearch() {
+    return Column(
+      children: [
+        // Search Bar
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
             children: [
-              const Icon(Icons.error_outline, size: 64, color: Colors.grey),
-              const SizedBox(height: 16),
-              Text(
-                'Error: ${controller.errorMessage.value}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey, fontSize: 16),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE63946),
-                  foregroundColor: Colors.white,
+              Expanded(
+                child: TextField(
+                  controller: searchController,
+                  onTap: () => isSearching.value = true,
+                  style: const TextStyle(color: Colors.black, fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: 'Search meals...',
+                    hintStyle: const TextStyle(color: Colors.black54, fontSize: 14),
+                    prefixIcon: const Icon(Icons.search, color: Colors.black54),
+                    suffixIcon: searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, color: Colors.white),
+                            onPressed: () {
+                              searchController.clear();
+                              controller.meals.clear();
+                              searchQuery.value = '';
+                              isSearching.value = false;
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE8F5E9), width: 2),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE8F5E9), width: 2),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE8F5E9), width: 2),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white10,
+                  ),
+                  onChanged: (value) {
+                    searchQuery.value = value;
+                    if (value.isNotEmpty) {
+                      controller.searchMeal(value);
+                    } else {
+                      controller.meals.clear();
+                    }
+                  },
                 ),
-                onPressed: () => controller.fetchCategories(),
-                child: const Text('Retry'),
+              ),
+              const SizedBox(width: 10),
+              FloatingActionButton.small(
+                heroTag: 'random_meal',
+                backgroundColor: Colors.black,
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  controller.fetchRandomMeal();
+                },
+                child: const Icon(Icons.shuffle, color: Colors.white),
               ),
             ],
           ),
-        );
-      }
-
-      if (controller.categories.isEmpty) {
-        return const Center(child: Text('No categories found'));
-      }
-
-      return GridView.builder(
-        padding: const EdgeInsets.all(8),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 0.85,
         ),
-        itemCount: controller.categories.length,
-        itemBuilder: (context, index) {
-          final category = controller.categories[index];
-          return GestureDetector(
-            onTap: () {
-              Get.toNamed(
-                AppRoutes.mealList,
-                arguments: category.strCategory,
+        // Categories Grid
+        Expanded(
+          child: Obx(() {
+            if (controller.isLoading.value) {
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.white),
               );
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      category.strCategoryThumb,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: Colors.grey[300],
-                          child: const Icon(Icons.image, color: Colors.grey, size: 40),
-                        );
-                      },
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return Container(
-                          color: Colors.grey[300],
-                          child: const Center(
-                            child: SizedBox(
-                              width: 30,
-                              height: 30,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFE63946)),
-                            ),
-                          ),
-                        );
-                      },
+            }
+
+            if (controller.errorMessage.isNotEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 64, color: Colors.black54),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Error: ${controller.errorMessage.value}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.black54, fontSize: 16),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => controller.fetchCategories(),
+                      child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  category.strCategory,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFE63946),
-                    fontSize: 14,
+              );
+            }
+
+            if (controller.categories.isEmpty) {
+              return const Center(
+                child: Text('No categories found', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+              );
+            }
+
+            return GridView.builder(
+              padding: const EdgeInsets.all(8),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 16,
+                childAspectRatio: 0.85,
+              ),
+              itemCount: controller.categories.length,
+              itemBuilder: (context, index) {
+                final category = controller.categories[index];
+                return GestureDetector(
+                  onTap: () {
+                    Get.toNamed(
+                      AppRoutes.mealList,
+                      arguments: category.strCategory,
+                    );
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            category.strCategoryThumb,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            cacheWidth: 200,
+                            cacheHeight: 200,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: Colors.white24,
+                                child: const Icon(Icons.image, color: Colors.white54, size: 40),
+                              );
+                            },
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Container(
+                                color: Colors.white24,
+                                child: const Center(
+                                  child: SizedBox(
+                                    width: 30,
+                                    height: 30,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        category.strCategory,
+                        style: const TextStyle(fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                          fontSize: 14,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    });
+                );
+              },
+            );
+          }),
+        ),
+      ],
+    );
   }
 
-  Widget _buildSearchView(HomeController controller) {
-    final searchController = TextEditingController();
-    final searchQuery = Rx<String>('');
-    
-    return GestureDetector(
-      onTap: () => FocusScope.of(Get.context!).unfocus(),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: searchController,
-                    style: const TextStyle(color: Color(0xFFE63946), fontSize: 16),
-                    decoration: InputDecoration(
-                      hintText: 'Search meals...',
-                      hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-                      prefixIcon: const Icon(Icons.search, color: Color(0xFFE63946)),
-                      suffixIcon: searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, color: Color(0xFFE63946)),
-                              onPressed: () {
-                                searchController.clear();
-                                controller.meals.clear();
-                                searchQuery.value = '';
-                              },
-                            )
-                          : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
-                      ),
+  Widget _buildSearchResults() {
+    return Column(
+      children: [
+        // Search Bar
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: searchController,
+                  autofocus: true,
+                  style: const TextStyle(color: Colors.black, fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: 'Search meals...',
+                    hintStyle: const TextStyle(color: Colors.black54, fontSize: 14),
+                    prefixIcon: const Icon(Icons.search, color: Colors.black54),
+                    suffixIcon: searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, color: Colors.black54),
+                            onPressed: () {
+                              searchController.clear();
+                              controller.meals.clear();
+                              searchQuery.value = '';
+                              isSearching.value = false;
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.black, width: 2),
                     ),
-                    onChanged: (value) {
-                      searchQuery.value = value;
-                      if (value.isNotEmpty) {
-                        controller.searchMeal(value);
-                      } else {
-                        controller.meals.clear();
-                      }
-                    },
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.black, width: 2),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.black, width: 2),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white10,
                   ),
-                ),
-                const SizedBox(width: 10),
-                FloatingActionButton.small(
-                  heroTag: 'random_meal',
-                  backgroundColor: const Color(0xFFE63946),
-                  onPressed: () {
-                    FocusScope.of(Get.context!).unfocus();
-                    controller.fetchRandomMeal();
+                  onChanged: (value) {
+                    searchQuery.value = value;
+                    if (value.isNotEmpty) {
+                      controller.searchMeal(value);
+                    } else {
+                      controller.meals.clear();
+                    }
                   },
-                  child: const Icon(Icons.shuffle, color: Colors.white),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              FloatingActionButton.small(
+                heroTag: 'random_meal_search',
+                backgroundColor: Colors.black,
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  controller.fetchRandomMeal();
+                },
+                child: const Icon(Icons.shuffle, color: Colors.white),
+              ),
+            ],
           ),
-          Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
-                return const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFE63946)),
-                );
-              }
+        ),
+        // Search Results
+        Expanded(
+          child: Obx(() {
+            if (controller.isLoading.value) {
+              return const Center(
+                child: CircularProgressIndicator(color: Color(0xFFE8F5E9)),
+              );
+            }
 
-              if (controller.errorMessage.isNotEmpty) {
+            if (controller.errorMessage.isNotEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 64, color: Colors.black54),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Error: ${controller.errorMessage.value}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14, color: Colors.black54),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => controller.meals.clear(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      ),
+                      child: const Text('Clear', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            if (controller.meals.isEmpty) {
+              if (searchQuery.value.isEmpty) {
                 return Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline, size: 64, color: Colors.grey),
+                      const Icon(Icons.search, size: 64, color: Colors.black54),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Start typing to search for meals',
+                        style: TextStyle(color: Colors.black54, fontSize: 16),
+                      ),
+                    ],
+                  ),
+                );
+              } else {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.search_off, size: 64, color: Colors.black54),
                       const SizedBox(height: 16),
                       Text(
-                        'Error: ${controller.errorMessage.value}',
+                        'No results found for "${searchQuery.value}"',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 14, color: Colors.grey),
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => controller.meals.clear(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE63946),
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        ),
-                        child: const Text(
-                          'Clear',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                        ),
+                        style: const TextStyle(color: Colors.black54, fontSize: 16),
                       ),
                     ],
                   ),
                 );
               }
+            }
 
-              if (controller.meals.isEmpty) {
-                if (searchQuery.value.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'Search for a meal to get started',
-                      style: TextStyle(color: Colors.grey, fontSize: 16),
-                    ),
-                  );
-                } else {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+            return ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: controller.meals.length,
+              itemBuilder: (context, index) {
+                final meal = controller.meals[index];
+                return GestureDetector(
+                  onTap: () async {
+                    await controller.fetchMealDetail(meal.idMeal);
+                    Get.toNamed(AppRoutes.mealDetail);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
                       children: [
-                        const Icon(Icons.search_off, size: 64, color: Colors.grey),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No results found for "${searchQuery.value}"',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.grey, fontSize: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            meal.strMealThumb,
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                            cacheWidth: 80,
+                            cacheHeight: 80,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                width: 80,
+                                height: 80,
+                                color: Colors.white24,
+                                child: const Icon(Icons.image, color: Colors.white54),
+                              );
+                            },
+                          ),
                         ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                meal.strMeal,
+                                style: const TextStyle(color: Colors.black,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Tap to view details',
+                                style: TextStyle(color: Colors.black54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward, color: Color(0xFFE8F5E9)),
                       ],
                     ),
-                  );
-                }
-              }
-
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: controller.meals.length,
-                itemBuilder: (context, index) {
-                  final meal = controller.meals[index];
-                  return GestureDetector(
-                    onTap: () async {
-                      await controller.fetchMealDetail(meal.idMeal);
-                      Get.toNamed(AppRoutes.mealDetail);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              meal.strMealThumb,
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  width: 80,
-                                  height: 80,
-                                  color: Colors.grey[300],
-                                  child: const Icon(Icons.image, color: Colors.grey),
-                                );
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  meal.strMeal,
-                                  style: const TextStyle(
-                                    color: Color(0xFFE63946),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Tap to view details',
-                                  style: TextStyle(
-                                    color: Colors.grey[600],
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.arrow_forward, color: Color(0xFFE63946)),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
-            }),
-          ),
-        ],
-      ),
+                  ),
+                );
+              },
+            );
+          }),
+        ),
+      ],
     );
   }
 
@@ -385,60 +501,28 @@ class HomeView extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'User Information',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFFE63946),
-                        fontSize: 18,
-                      ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Icon(Icons.person, color: Color(0xFFE8F5E9), size: 40),
+                  const SizedBox(width: 20),
+                  Text(
+                    username,
+                    style: const TextStyle(fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      color: Colors.black,
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        const Icon(Icons.person, color: Color(0xFFE63946), size: 32),
-                        const SizedBox(width: 16),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Username',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
-                              ),
-                            ),
-                            Text(
-                              username,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: Color(0xFFE63946),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               icon: const Icon(Icons.logout),
-              label: const Text('Logout'),
+              label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE63946),
+                backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
@@ -448,27 +532,31 @@ class HomeView extends StatelessWidget {
               onPressed: () {
                 Get.dialog(
                   AlertDialog(
-                    title: const Text('Logout'),
-                    titleTextStyle: const TextStyle(
-                      color: Color(0xFFE63946),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
+                    backgroundColor: const Color(0xFFF5F7F0),
+                    title: const Text(
+                      'Logout',
+                      style: TextStyle(color: Colors.black),
                     ),
-                    content: const Text('Are you sure you want to logout?'),
+                    content: const Text(
+                      'Are you sure you want to logout?',
+                      style: TextStyle(color: Colors.black),
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Get.back(),
-                        child: const Text('Cancel'),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(color: Colors.black),
+                        ),
                       ),
                       TextButton(
                         onPressed: () async {
                           await LocalStorage.logout();
-                          Get.back();
-                          Get.offAllNamed(AppRoutes.login);
+                          Get.offNamed(AppRoutes.login);
                         },
                         child: const Text(
                           'Logout',
-                          style: TextStyle(color: Color(0xFFE63946)),
+                          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],

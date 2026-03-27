@@ -12,42 +12,48 @@ class LoginView extends StatelessWidget {
     final passwordController = TextEditingController();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Meal App Login'),centerTitle: true,
-      ),
+      backgroundColor: const Color(0xFFF5F7F0),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Container(
-              //   padding: const EdgeInsets.all(16),
-              //   decoration: BoxDecoration(
-              //     shape: BoxShape.circle,
-              //     color: const Color(0xFFE63946).withValues(alpha: 0.1),
-              //   ),
-              //
-              // ),
-              const SizedBox(height: 32),
-
-              const SizedBox(height: 32),
+              Text(
+                'Meal App',
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Login',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 48),
               TextField(
                 controller: usernameController,
+                style: const TextStyle(color: Colors.black),
                 decoration: InputDecoration(
                   labelText: 'Username',
+                  labelStyle: const TextStyle(color: Colors.black54),
                   hintText: 'Enter your username',
-                  prefixIcon: const Icon(Icons.person, color: Color(0xFFE63946)),
+                  hintStyle: const TextStyle(color: Colors.black26, fontWeight: FontWeight.bold),
+                  prefixIcon: const Icon(Icons.person, color: Colors.black54),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.black, width: 2),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
+                    borderSide: const BorderSide(color: Colors.black, width: 2),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
+                    borderSide: const BorderSide(color: Colors.black, width: 2),
                   ),
                 ),
               ),
@@ -55,20 +61,24 @@ class LoginView extends StatelessWidget {
               TextField(
                 controller: passwordController,
                 obscureText: true,
+                style: const TextStyle(color: Colors.black),
                 decoration: InputDecoration(
                   labelText: 'Password',
+                  labelStyle: const TextStyle(color: Colors.black54),
                   hintText: 'Enter your password',
-                  prefixIcon: const Icon(Icons.lock, color: Color(0xFFE63946)),
+                  hintStyle: const TextStyle(color: Colors.black26, fontWeight: FontWeight.bold),
+                  prefixIcon: const Icon(Icons.lock, color: Colors.black54),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.black, width: 2),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
+                    borderSide: const BorderSide(color: Colors.black, width: 2),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE63946), width: 2),
+                    borderSide: const BorderSide(color: Colors.black, width: 2),
                   ),
                 ),
               ),
@@ -89,7 +99,7 @@ class LoginView extends StatelessWidget {
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE63946),
+                      backgroundColor: Colors.black,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -110,7 +120,7 @@ class LoginView extends StatelessWidget {
                               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                             ),
                           )
-                        : const Text('Login'),
+                        : const Text('Login', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                   ),
                 );
               }),

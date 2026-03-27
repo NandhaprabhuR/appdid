@@ -13,8 +13,11 @@ class SearchView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search Meals'),
+        title: const Text('Search Meals', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22)),
         centerTitle: true,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        backgroundColor: const Color(0xFFF5F7F0),
       ),
       body: Column(
         children: [
@@ -22,12 +25,25 @@ class SearchView extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: TextField(
               controller: searchController,
+              style: const TextStyle(color: Colors.black, fontSize: 16),
               decoration: InputDecoration(
                 hintText: 'Search for a meal',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: const TextStyle(color: Colors.black54, fontSize: 14),
+                prefixIcon: const Icon(Icons.search, color: Colors.black54),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE8F5E9), width: 2),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE8F5E9), width: 2),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE8F5E9), width: 2),
+                ),
+                filled: true,
+                fillColor: Colors.white,
               ),
               onSubmitted: (value) {
                 if (value.isNotEmpty) {
@@ -42,6 +58,9 @@ class SearchView extends StatelessWidget {
               width: double.infinity,
               child: Obx(() {
                 return ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                  ),
                   onPressed: controller.isLoading.value
                       ? null
                       : () {
@@ -49,7 +68,7 @@ class SearchView extends StatelessWidget {
                             controller.searchMeal(searchController.text);
                           }
                         },
-                  child: const Text('Search'),
+                  child: const Text('Search', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 );
               }),
             ),
@@ -78,7 +97,7 @@ class SearchView extends StatelessWidget {
                         height: 60,
                         fit: BoxFit.cover,
                       ),
-                      title: Text(meal.strMeal),
+                      title: Text(meal.strMeal, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
                       onTap: () async {
                         await controller.fetchMealDetail(meal.idMeal);
                         Get.toNamed(AppRoutes.mealDetail);

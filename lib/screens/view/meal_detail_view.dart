@@ -23,19 +23,7 @@ class MealDetailView extends StatelessWidget {
     final controller = Get.find<HomeController>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Meal Details',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share, color: Colors.white),
-            onPressed: _shareMeal,
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFFF5F7F0),
       body: Obx(() {
         final mealDetail = controller.mealDetail.value;
 
@@ -48,47 +36,62 @@ class MealDetailView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.black, size: 28),
+                    onPressed: () => Get.back(),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.share, color: Colors.black, size: 28),
+                    onPressed: _shareMeal,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 child: Image.network(
                   mealDetail.strMealThumb,
                   width: double.infinity,
-                  height: 300,
+                  height: 350,
                   fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               Text(
                 mealDetail.strMeal,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: const Color(0xFFE63946),
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
+                  fontSize: 28,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE63946),
+                      color: Colors.black12,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       mealDetail.strCategory,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE63946),
+                      color: Colors.black12,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       mealDetail.strArea,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -97,17 +100,19 @@ class MealDetailView extends StatelessWidget {
               Text(
                 'Ingredients',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: const Color(0xFFE63946),
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
+                  fontSize: 18,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               ...List.generate(
                 mealDetail.ingredients.length,
                 (index) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
                     '• ${mealDetail.ingredients[index]} - ${mealDetail.measures[index]}',
+                    style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -115,12 +120,13 @@ class MealDetailView extends StatelessWidget {
               Text(
                 'Instructions',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: const Color(0xFFE63946),
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
+                  fontSize: 18,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(mealDetail.strInstructions),
+              const SizedBox(height: 12),
+              Text(mealDetail.strInstructions, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               if (mealDetail.strYoutube.isNotEmpty)
                 Padding(
@@ -129,7 +135,7 @@ class MealDetailView extends StatelessWidget {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE63946),
+                        backgroundColor: Colors.black,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
@@ -137,7 +143,7 @@ class MealDetailView extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.video_library),
-                      label: const Text('Watch on YouTube'),
+                      label: const Text('Watch on YouTube', style: TextStyle(fontWeight: FontWeight.bold)),
                       onPressed: () async {
                         final url = mealDetail.strYoutube;
                         try {
@@ -149,8 +155,8 @@ class MealDetailView extends StatelessWidget {
                           Get.snackbar(
                             'Error',
                             'Could not open YouTube link',
-                            backgroundColor: const Color(0xFFE63946),
-                            colorText: Colors.white,
+                            backgroundColor: Colors.white,
+                            colorText: const Color(0xFFE8F5E9),
                           );
                         }
                       },

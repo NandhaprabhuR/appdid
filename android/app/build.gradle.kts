@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.appdidtask"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 31  // Android 12
+        targetSdk = 35  // Android 15 (latest officially supported)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
