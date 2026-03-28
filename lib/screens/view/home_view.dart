@@ -17,6 +17,7 @@ class _HomeViewState extends State<HomeView> {
   late RxInt currentIndex;
   late RxBool isSearching;
   late Rx<String> searchQuery;
+  late Future<String?> usernameFuture;
 
   @override
   void initState() {
@@ -26,6 +27,7 @@ class _HomeViewState extends State<HomeView> {
     currentIndex = 0.obs;
     isSearching = false.obs;
     searchQuery = ''.obs;
+    usernameFuture = LocalStorage.getUsername();
 
     // Fetch categories when the view is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -494,7 +496,7 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _buildSettingsView() {
     return FutureBuilder<String?>(
-      future: LocalStorage.getUsername(),
+      future: usernameFuture,
       builder: (context, snapshot) {
         final username = snapshot.data ?? 'Loading...';
 

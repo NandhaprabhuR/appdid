@@ -7,37 +7,48 @@ class ApiService {
   ApiService() {
     _dio = Dio(BaseOptions(
       baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      sendTimeout: const Duration(seconds: 30),
     ));
   }
 
+  Future<T> _retryRequest<T>(Future<T> Function() request) async {
+    int retries = 3;
+    while (retries > 0) {
+      try {
+        return await request();
+      } catch (e) {
+        retries--;
+        if (retries == 0) rethrow;
+        await Future.delayed(const Duration(seconds: 2));
+      }
+    }
+    throw Exception('Request failed after retries');
+  }
+
   Future<List<dynamic>> getCategories() async {
-    try {
+    return _retryRequest(() async {
       final response = await _dio.get('/categories.php');
       if (response.statusCode == 200) {
         return response.data['categories'] ?? [];
       }
       return [];
-    } catch (e) {
-      rethrow;
-    }
+    });
   }
 
   Future<List<dynamic>> getMealsByCategory(String category) async {
-    try {
+    return _retryRequest(() async {
       final response = await _dio.get('/filter.php?c=$category');
       if (response.statusCode == 200) {
         return response.data['meals'] ?? [];
       }
       return [];
-    } catch (e) {
-      rethrow;
-    }
+    });
   }
 
   Future<Map<String, dynamic>?> getMealDetail(String mealId) async {
-    try {
+    return _retryRequest(() async {
       final response = await _dio.get('/lookup.php?i=$mealId');
       if (response.statusCode == 200) {
         final meals = response.data['meals'];
@@ -46,13 +57,11 @@ class ApiService {
         }
       }
       return null;
-    } catch (e) {
-      rethrow;
-    }
+    });
   }
 
   Future<Map<String, dynamic>?> getRandomMeal() async {
-    try {
+    return _retryRequest(() async {
       final response = await _dio.get('/random.php');
       if (response.statusCode == 200) {
         final meals = response.data['meals'];
@@ -61,20 +70,16 @@ class ApiService {
         }
       }
       return null;
-    } catch (e) {
-      rethrow;
-    }
+    });
   }
 
   Future<List<dynamic>> searchMeal(String mealName) async {
-    try {
+    return _retryRequest(() async {
       final response = await _dio.get('/search.php?s=$mealName');
       if (response.statusCode == 200) {
         return response.data['meals'] ?? [];
       }
       return [];
-    } catch (e) {
-      rethrow;
-    }
+    });
   }
 }
